@@ -1,9 +1,10 @@
+import { Suspense } from "react";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { logoutAction } from "@/actions/auth";
 
-export default async function DashboardPage() {
+async function DashboardContent() {
   const cookieStore = await cookies();
   const sessionCookie = cookieStore.get("praktikum_session");
 
@@ -12,6 +13,28 @@ export default async function DashboardPage() {
   const userData = JSON.parse(sessionCookie.value);
 
   return (
+    <div className="bg-slate-50 rounded-lg p-5 border border-slate-200 space-y-2 text-sm text-slate-700">
+      <h2 className="font-bold text-base text-slate-800 mb-3">Informasi Sesi Aktif:</h2>
+      <p><strong>ID Pengguna (MySQL):</strong> #{userData.id}</p>
+      <p><strong>Nama Lengkap:</strong> {userData.name}</p>
+      <p><strong>NIM:</strong> {userData.nim || "-"}</p>
+      <p><strong>Email Terdaftar:</strong> {userData.email}</p>
+      <p><strong>Hak Akses:</strong> {userData.role}</p>
+      <p><strong>Waktu Login:</strong> {new Date(userData.loginAt).toLocaleString("id-ID")}</p>
+    </div>
+  );
+}
+
+function DashboardSkeleton() {
+  return (
+    <div className="bg-slate-50 rounded-lg p-5 border border-slate-200 text-sm text-slate-500">
+      Memuat data sesi...
+    </div>
+  );
+}
+
+export default function DashboardPage() {
+  return (
     <main className="min-h-screen bg-slate-50 p-6">
       <div className="max-w-3xl mx-auto bg-white rounded-xl shadow-sm border border-slate-200 p-8">
         <div className="flex items-center justify-between border-b border-slate-200 pb-6 mb-6">
@@ -19,9 +42,7 @@ export default async function DashboardPage() {
             <span className="inline-block px-3 py-1 bg-emerald-100 text-emerald-700 text-xs font-bold rounded-full mb-2">
               HALAMAN TERPROTEKSI (MYSQL LARAGON SESSION)
             </span>
-            <h1 className="text-2xl font-bold text-slate-800">
-              Selamat Datang, {userData.name}
-            </h1>
+            <h1 className="text-2xl font-bold text-slate-800">Dashboard Mahasiswa</h1>
           </div>
           <div className="flex items-center gap-3">
             <Link
@@ -41,15 +62,9 @@ export default async function DashboardPage() {
           </div>
         </div>
 
-        <div className="bg-slate-50 rounded-lg p-5 border border-slate-200 space-y-2 text-sm text-slate-700">
-          <h2 className="font-bold text-base text-slate-800 mb-3">Informasi Sesi Aktif:</h2>
-          <p><strong>ID Pengguna (MySQL):</strong> #{userData.id}</p>
-          <p><strong>Nama Lengkap:</strong> {userData.name}</p>
-          <p><strong>NIM:</strong> {userData.nim || "-"}</p>
-          <p><strong>Email Terdaftar:</strong> {userData.email}</p>
-          <p><strong>Hak Akses:</strong> {userData.role}</p>
-          <p><strong>Waktu Login:</strong> {new Date(userData.loginAt).toLocaleString("id-ID")}</p>
-        </div>
+        <Suspense fallback={<DashboardSkeleton />}>
+          <DashboardContent />
+        </Suspense>
       </div>
     </main>
   );
