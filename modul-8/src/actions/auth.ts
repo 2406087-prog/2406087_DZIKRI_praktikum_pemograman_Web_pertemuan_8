@@ -22,21 +22,25 @@ export async function registerAction(
     return { error: "Password minimal 6 karakter!" };
   }
 
-  const existingUser = await prisma.user.findUnique({ where: { email } });
-  if (existingUser) {
-    return { error: "Email sudah terdaftar! Silakan gunakan email lain." };
+  try {
+    const existingUser = await prisma.user.findUnique({ where: { email } });
+    if (existingUser) {
+      return { error: "Email sudah terdaftar! Silakan gunakan email lain." };
+    }
+
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    await prisma.user.create({
+      data: {
+        name,
+        nim,
+        email,
+        password: hashedPassword,
+      },
+    });
+  } catch {
+    return { error: "Gagal terhubung ke database. Periksa pengaturan DATABASE_URL." };
   }
-
-  const hashedPassword = await bcrypt.hash(password, 10);
-
-  await prisma.user.create({
-    data: {
-      name,
-      nim,
-      email,
-      password: hashedPassword,
-    },
-  });
 
   redirect("/login");
 }
@@ -52,7 +56,12 @@ export async function loginAction(
     return { error: "Email dan password wajib diisi!" };
   }
 
-  const user = await prisma.user.findUnique({ where: { email } });
+  let user;
+  try {
+    user = await prisma.user.findUnique({ where: { email } });
+  } catch {
+    return { error: "Gagal terhubung ke database. Periksa pengaturan DATABASE_URL." };
+  }
   if (!user) {
     return { error: "Email tidak ditemukan dalam sistem!" };
   }
